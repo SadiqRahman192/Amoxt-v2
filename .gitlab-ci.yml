@@ -1,0 +1,267 @@
+# GitLab CI/CD Variables Required in Dashboard:
+# 
+# SSH_PRIVATE_KEY - SSH private key for connecting to Hetzner server
+# SSH_USER - SSH username for Hetzner server (defaults to root if not set)
+# HETZNER_SERVER_IP - IP address of the Hetzner server
+# HETZNER_VOLUME_PATH - Path to the Hetzner volume to mount
+# APP_ENV - Environment variables file content for the application
+#
+# Note: CI_REGISTRY, CI_REGISTRY_USER, CI_REGISTRY_PASSWORD, CI_REGISTRY_IMAGE,
+# CI_COMMIT_REF_SLUG, CI_COMMIT_SHORT_SHA, CI_PROJECT_DIR are automatically
+# provided by GitLab CI/CD
+
+stages:
+  - build
+  - deploy
+
+variables:
+  BUILD_FOR_BRANCHES_REGEX: "/^(main)$/"
+  DEPLOY_FOR_BRANCHES_REGEX: "/^(main)$/"
+  ENVIRONMENT_NAME: development
+  APP_NAME: amoxt-website-v2
+  APP_IMAGE_DESTINATION: $CI_REGISTRY_IMAGE/app
+  # Config
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      variables:
+        ENVIRONMENT_NAME: production
+    - if: '$CI_COMMIT_BRANCH =~ $BUILD_FOR_BRANCHES_REGEX'
+    - if: '$CI_COMMIT_BRANCH =~ $DEPLOY_FOR_BRANCHES_REGEX'
+
+default:
+  tags:
+    - amd64
+    - ubuntu
+    - server-size-small
+
+.build_template_prod:
+  rules: &build_template_prod_rules
+    - if: '$CI_COMMIT_BRANCH =~ $DEPLOY_FOR_BRANCHES_REGEX && $CI_COMMIT_BRANCH =~ $BUILD_FOR_BRANCHES_REGEX'
+      changes:
+        - src/**/*
+        - Dockerfile
+        - package.json
+        - package-lock.json
+        - next.config.ts
+        - tsconfig.json
+        - tailwind.config.js
+        - postcss.config.mjs
+  stage: build
+  dependencies: []
+  image:
+    name: registry-git.os.amoxt.com/amoxt/amoxt-utilities/gcr-kaniko-executor:v1.13.0-debug-amd64
+    entrypoint: [""]
+  variables:
+    BUILD_TAG: $CI_COMMIT_REF_SLUG
+    BUILD_TARGET: production
+    APP_DIR_PATH_ABS: $CI_PROJECT_DIR
+    APP_DOCKERFILE: Dockerfile
+  script:
+    - echo "{\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER}" "${CI_REGISTRY_PASSWORD}" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - if [ "$CI_COMMIT_BRANCH" == "main" ]; then export ADDITIONAL_KANIKO_ARGS="--destination $APP_IMAGE_DESTINATION:latest"; fi
+    - /kaniko/executor
+      --context $APP_DIR_PATH_ABS
+      --dockerfile $APP_DIR_PATH_ABS/${APP_DOCKERFILE}
+      --destination $APP_IMAGE_DESTINATION:$BUILD_TAG
+      --destination $APP_IMAGE_DESTINATION:$CI_COMMIT_SHORT_SHA
+      $ADDITIONAL_KANIKO_ARGS
+      --snapshot-mode=redo
+      --cache=true
+      --compressed-caching=true
+      --skip-unused-stages
+      --cache-ttl=720h
+      --target $BUILD_TARGET
+
+.deploy_template:
+  stage: deploy
+  image: ubuntu:22.04
+  before_script:
+    - apt-get update && apt-get install -y openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $HETZNER_SERVER_IP >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    # ============================================================================
+    # SYSTEM SETUP AND DEPENDENCIES
+    # ============================================================================
+    
+    # Install Docker if not present
+    - |
+      ssh $SSH_USER@$HETZNER_SERVER_IP "
+        if ! command -v docker &> /dev/null; then
+          echo 'Docker not found, installing...'
+          curl -fsSL https://get.docker.com -o get-docker.sh
+          sh get-docker.sh
+          rm get-docker.sh
+        else
+          echo 'Docker is already installed'
+        fi
+      "
+    
+    # Install Docker Compose if not present
+    - |
+      ssh $SSH_USER@$HETZNER_SERVER_IP "
+        if ! docker compose version &> /dev/null; then
+          echo 'Docker Compose not found, installing...'
+          mkdir -p ~/.docker/cli-plugins
+          curl -SL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64 -o ~/.docker/cli-plugins/docker-compose
+          chmod +x ~/.docker/cli-plugins/docker-compose
+        else
+          echo 'Docker Compose is already installed'
+        fi
+      "
+    
+    # ============================================================================
+    # FIREWALL CONFIGURATION (UFW)
+    # ============================================================================
+    
+    # Install and configure UFW firewall in a single session
+    - |
+      ssh $SSH_USER@$HETZNER_SERVER_IP "
+        # Install UFW if not present
+        if ! command -v ufw &> /dev/null; then
+          echo 'UFW not found, installing...'
+          apt-get update && apt-get install -y ufw
+        else
+          echo 'UFW is already installed'
+        fi
+        
+        # Configure firewall rules
+        echo 'Configuring UFW firewall...'
+        ufw --force enable
+        ufw default deny incoming
+        ufw default allow outgoing
+        ufw allow 22/tcp
+        ufw allow 80/tcp
+        ufw allow 9000/tcp
+        ufw allow 9001/tcp
+        ufw allow 20567/tcp
+        ufw allow 8081/tcp
+        
+        # Show firewall status
+        echo 'UFW Status:'
+        ufw status
+      "
+    
+    # ============================================================================
+    # APPLICATION SETUP
+    # ============================================================================
+    
+    # Create directory structure and setup volume
+    - |
+      ssh $SSH_USER@$HETZNER_SERVER_IP "
+        mkdir -p ~/app/utils ~/app/volumes/mongodb ~/app/volumes/minio
+        
+        if [ ! -L ~/app/volume ]; then
+          echo 'Creating symbolic link to Hetzner volume...'
+          ln -sf $HETZNER_VOLUME_PATH ~/app/volume
+        else
+          echo 'Symbolic link already exists'
+        fi
+      "
+    
+    # ============================================================================
+    # FILE TRANSFER
+    # ============================================================================
+    
+    # Upload application files
+    - scp prod/docker-compose.prod.yml $SSH_USER@$HETZNER_SERVER_IP:~/app/docker-compose.yml
+    - scp utils/minio-init.sh $SSH_USER@$HETZNER_SERVER_IP:~/app/utils/minio-init.sh
+    - scp utils/mongo-init.js $SSH_USER@$HETZNER_SERVER_IP:~/app/utils/mongo-init.js
+    
+    # Upload environment configuration
+    - scp $APP_ENV $SSH_USER@$HETZNER_SERVER_IP:~/app/.env
+    
+    # Set file permissions
+    - ssh $SSH_USER@$HETZNER_SERVER_IP "chmod +x ~/app/utils/minio-init.sh"
+    
+    # ============================================================================
+    # DEPLOYMENT
+    # ============================================================================
+    
+    # Deploy application with Docker Compose
+    - |
+      ssh $SSH_USER@$HETZNER_SERVER_IP "
+        cd ~/app
+        
+        # Login to GitLab Container Registry
+        echo 'Logging into GitLab Container Registry...'
+        echo '$CI_REGISTRY_PASSWORD' | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+        
+        # Set environment variables for Docker Compose
+        export AMOXT_APP_V2_IMAGE_TAG=latest
+        export AMOXT_APP_V2_CI_REGISTRY_IMAGE=$APP_IMAGE_DESTINATION
+        
+        # Pull only the app image to ensure fresh version
+        docker pull $APP_IMAGE_DESTINATION:latest
+        
+        # Deploy
+        docker compose up -d
+        
+        # Logout from GitLab Container Registry for security
+        echo 'Logging out from GitLab Container Registry...'
+        docker logout $CI_REGISTRY
+      "
+    
+    # ============================================================================
+    # VERIFICATION
+    # ============================================================================
+    
+    # Show deployment status and logs
+    - |
+      ssh $SSH_USER@$HETZNER_SERVER_IP "
+        cd ~/app
+        echo '=== Docker Compose Status ==='
+        docker compose ps
+        echo '=== Recent Logs ==='
+        docker compose logs --tail=50
+      "
+
+# Stage: Build Production Image
+build_app_prod_image:
+  extends: .build_template_prod
+  rules:
+    - if: '$CI_COMMIT_BRANCH =~ $BUILD_FOR_BRANCHES_REGEX'
+      changes:
+        - src/**/*
+        - Dockerfile
+        - package.json
+        - package-lock.json
+        - next.config.ts
+        - tsconfig.json
+        - tailwind.config.js
+        - postcss.config.mjs
+        - prod/**/*
+        - utils/**/*
+
+# Stage: Deploy to Development
+deploy_development:
+  extends: .deploy_template
+  environment:
+    name: development
+    url: http://$HETZNER_SERVER_IP
+  dependencies:
+    - build_app_prod_image
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+  variables:
+    SSH_USER: ${SSH_USER:-root}
+
+# Stage: Deploy to Production
+deploy_production:
+  extends: .deploy_template
+  environment:
+    name: production
+    url: http://$HETZNER_SERVER_IP
+  dependencies:
+    - build_app_prod_image
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  variables:
+    SSH_USER: ${SSH_USER:-root}
+  # when: manual

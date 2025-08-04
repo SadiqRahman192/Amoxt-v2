@@ -1,0 +1,132 @@
+services:
+  # Application Service (Next.js)
+  app:
+    container_name: amoxt-app
+    build:
+      context: .
+      target: development  # Change to 'production' for production build
+    volumes:
+      - ./:/app  # Mount source for live reload in dev
+    environment:
+      NODE_ENV: development
+      # Add MongoDB and MinIO env variables for app if needed
+      MONGODB_USER: ${MONGODB_USER}
+      MONGODB_PASSWORD: ${MONGODB_PASSWORD}
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      S3_ENDPOINT: minio
+      S3_BUCKET: amoxt
+      S3_REGION: us-east-1
+      S3_SSL: false
+      S3_FORCE_PATH_STYLE: true
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mongodb
+      - minio
+      - mailpit
+    # For production, use the following (uncomment and comment out dev lines):
+    # build:
+    #   context: .
+    #   target: production
+    # volumes: []
+    # environment:
+    #   NODE_ENV: production
+
+  # MongoDB Database
+  mongodb:
+    image: mongo:7.0
+    container_name: amoxt-mongodb
+    restart: unless-stopped
+    # ports:
+    #   - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGODB_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGODB_DATABASE}
+    volumes:
+      - ./data/docker-volumes/mongodb:/data/db
+      - ./utils/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
+
+  # MinIO Object Storage
+  minio:
+    image: minio/minio:latest
+    container_name: amoxt-minio
+    restart: unless-stopped
+    ports:
+      - "9050:9000"
+      - "9051:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - ./data/docker-volumes/minio:/data
+    command: server /data --console-address ":9001"
+
+  # Mailpit Email Testing
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: amoxt-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"  # SMTP server
+      - "8025:8025"  # Web UI
+
+  # Redis for Session Storage (optional)
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: amoxt-redis
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - ./data/docker-volumes/redis:/data
+  #   networks:
+  #     - amoxt-network
+
+  # Mongo Express Admin UI for MongoDB
+  mongo-express:
+    image: mongo-express:1.0.2-20
+    container_name: amoxt-mongo-express
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGODB_USER}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGODB_PASSWORD}
+      ME_CONFIG_MONGODB_ENABLE_ADMIN: true
+      ME_CONFIG_MONGODB_ADMINUSERNAME: ${MONGODB_USER}
+      ME_CONFIG_MONGODB_ADMINPASSWORD: ${MONGODB_PASSWORD}
+      ME_CONFIG_MONGODB_SERVER: mongodb
+    depends_on:
+      - mongodb
+
+  # Frp service
+  frpc:
+    image: fatedier/frpc:v0.61.0
+    command: -c /frpc.toml
+    environment:
+      - FRP_TOKEN=${FRP_TOKEN}
+    depends_on:
+      - app
+    volumes:
+      - "./utils/frpc.toml:/frpc.toml"
+
+  # MinIO Client for bucket and user setup
+  mc:
+    image: minio/mc:latest
+    container_name: amoxt-mc
+    depends_on:
+      - minio
+    entrypoint: ["/bin/sh", "/minio-init.sh"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET}
+    volumes:
+      - ./utils/minio-init.sh:/minio-init.sh:ro
+
+networks:
+  default:

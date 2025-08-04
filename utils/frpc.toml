@@ -1,0 +1,14 @@
+serverAddr = "frp.os.amoxt.com"
+serverPort = 7000
+# protocol = "kcp"
+auth.method = "token"
+auth.token = "{{ .Envs.FRP_TOKEN }}"
+
+[[proxies]]
+name = "amoxt-v2-app"
+type = "tcp"
+localIp = "app"
+localPort = 3000
+remotePort = 20011
+transport.useEncryption = false
+transport.useCompression = false

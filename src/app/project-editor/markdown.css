@@ -1,0 +1,235 @@
+.blog-markdown {
+  /* Base styles */
+  color: #1e293b !important; /* slate-800 */
+  background: rgba(239, 254, 246, 0.641); /* emerald-50 glassy */
+  font-family: var(--font-sans, 'Inter', 'Geist', Arial, sans-serif);
+  line-height: 1.1;
+  font-size: 1.08rem;
+  margin: 0 auto;
+  overflow-y: auto;
+}
+
+/* Headings */
+.blog-markdown h1,
+.blog-markdown h2,
+.blog-markdown h3,
+.blog-markdown h4,
+.blog-markdown h5,
+.blog-markdown h6 {
+  font-family: var(--font-sans, 'Inter', 'Geist', Arial, sans-serif);
+  font-weight: 700;
+  color: #000000; /* full black */
+  line-height: 1;
+  letter-spacing: -0.01em;
+  background: linear-gradient(90deg, #000000 0%, #000000 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.blog-markdown h1 {
+  font-size: 2.5rem;
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.blog-markdown h2 {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.blog-markdown h3 {
+  font-size: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.blog-markdown h4 {
+  font-size: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.blog-markdown h5 {
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+}
+
+.blog-markdown h6 {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Paragraphs */
+.blog-markdown p {
+  margin: 1.25em 0;
+  color: #334155; /* slate-700 */
+  font-size: 1.08rem;
+}
+
+/* Lists */
+.blog-markdown ul,
+.blog-markdown ol {
+  margin: 1.5em 0 1.5em 1.5em;
+  padding-left: 1.5em;
+}
+
+.blog-markdown ul {
+  list-style-type: disc;
+}
+
+.blog-markdown ol {
+  list-style-type: decimal;
+}
+
+.blog-markdown li {
+  margin-bottom: 0.5em;
+  color: #334155;
+  font-size: 1.05rem;
+  position: relative;
+  padding-left: 0.25em;
+}
+
+.blog-markdown ul li::marker {
+  color: #000000; /* full black */
+  font-size: 1.1em;
+}
+
+.blog-markdown ol li::marker {
+  color: #000000; /* full black */
+  font-weight: bold;
+}
+
+/* Blockquotes */
+.blog-markdown blockquote {
+  border-left: 4px solid #06442d;
+  background: rgba(16, 185, 129, 0.08);
+  color: #065f46; /* emerald-800 */
+  margin: 2em 0;
+  padding: 1.25em 1.5em;
+  border-radius: 0.75rem;
+  font-style: italic;
+  font-size: 1.1rem;
+  position: relative;
+  box-shadow: 0 2px 12px 0 rgba(16,185,129,0.06);
+}
+
+.blog-markdown blockquote p {
+  margin: 0;
+  color: inherit;
+}
+
+/* Code blocks */
+.blog-markdown pre {
+  background: rgba(16, 185, 129, 0.12);
+  color: #0f172a; /* slate-900 */
+  border-radius: 0.75rem;
+  padding: 1.25em 1.5em;
+  overflow-x: auto;
+  font-family: var(--font-mono, 'Geist Mono', 'Fira Mono', 'Menlo', monospace);
+  font-size: 0.98rem;
+  margin: 2em 0;
+  box-shadow: 0 2px 12px 0 rgba(16,185,129,0.06);
+}
+
+.blog-markdown code {
+  background: rgba(16, 185, 129, 0.10);
+  color: #059669;
+  border-radius: 0.4em;
+  padding: 0.15em 0.45em;
+  font-family: var(--font-mono, 'Geist Mono', 'Fira Mono', 'Menlo', monospace);
+  font-size: 0.97em;
+}
+
+/* Inline code inside pre should not be extra styled */
+.blog-markdown pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: 1em;
+}
+
+/* Horizontal rule */
+.blog-markdown hr {
+  border: none;
+  border-top: 2px solid #d1fae5; /* emerald-100 */
+  margin: 2.5em 0;
+  opacity: 0.7;
+}
+
+/* Links */
+.blog-markdown a {
+  color: #10b981;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.2s;
+  font-weight: 500;
+}
+
+.blog-markdown a:hover,
+.blog-markdown a:focus {
+  color: #059669;
+  text-decoration-thickness: 2px;
+}
+
+/* Images */
+.blog-markdown img {
+  max-width: 100%;
+  border-radius: 0.75rem;
+  margin: 1.5em 0;
+  box-shadow: 0 2px 16px 0 rgba(16,185,129,0.10);
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Tables */
+.blog-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 2em 0;
+  background: rgba(236, 253, 245, 0.7);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 2px 12px 0 rgba(16,185,129,0.06);
+}
+
+.blog-markdown th,
+.blog-markdown td {
+  border: 1px solid #d1fae5; /* emerald-100 */
+  padding: 0.75em 1em;
+  text-align: left;
+}
+
+.blog-markdown th {
+  background: #d1fae5; /* emerald-100 */
+  color: #065f46; /* emerald-800 */
+  font-weight: 600;
+}
+
+.blog-markdown tr:nth-child(even) td {
+  background: rgba(16,185,129,0.04);
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+  .blog-markdown {
+    padding: 1.25rem 0.5rem;
+    font-size: 1rem;
+  }
+  .blog-markdown h1 { font-size: 2rem; }
+  .blog-markdown h2 { font-size: 1.5rem; }
+  .blog-markdown h3 { font-size: 1.2rem; }
+
+  .mdxeditor-root-contenteditable {
+    min-height: 600px !important;
+  }
+}
+
+.mdxeditor-toolbar {
+    border-radius: 0 0 0 0 !important;
+}
+
+.mdxeditor-root-contenteditable {
+  height: calc(100vh - 360px) !important;
+  min-height: 800px !important;
+}

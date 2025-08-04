@@ -1,0 +1,136 @@
+/* Force editor text color */
+.mdxeditor-root,
+.mdxeditor-root .cm-content,
+.mdxeditor-root .cm-line {
+  color: #f3f4f6 !important; /* Tailwind gray-100 */
+  background: transparent !important;
+}
+
+/* Fix placeholder color */
+.mdxeditor-root .cm-placeholder {
+  color: #94a3b8 !important; /* Tailwind slate-400 */
+  opacity: 0.7;
+}
+
+/* Fix selection color */
+.mdxeditor-root .cm-selectionBackground {
+  background: rgba(16,185,129,0.25) !important;
+}
+
+/* Fix dropdown (select) background and text */
+.mdxeditor-toolbar select,
+.mdxeditor-toolbar .mdxeditor-toolbar-dropdown,
+.mdxeditor-toolbar .mdxeditor-toolbar-dropdown__menu {
+  background: #1e293b !important; /* slate-800 */
+  color: #f3f4f6 !important; /* gray-100 */
+  border: 1px solid #334155 !important; /* slate-700 */
+}
+
+.mdxeditor-toolbar select option,
+.mdxeditor-toolbar .mdxeditor-toolbar-dropdown__menu__item {
+  background: #1e293b !important;
+  color: #f3f4f6 !important;
+}
+
+/* Style the dropdown arrow */
+.mdxeditor-toolbar select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' fill='none' stroke='%2334d399' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  padding-right: 2rem;
+}
+
+/* Toolbar background and border */
+.mdxeditor-toolbar {
+  background: rgba(30,41,59,0.95) !important;
+  border-radius: 0.75rem 0.75rem 0 0 !important;
+  border: none !important;
+}
+
+/* Toolbar button icons (Lucide) */
+.mdxeditor-toolbar button svg {
+  color: #34d399 !important; /* emerald-400 */
+  stroke: #34d399 !important;
+  transition: color 0.2s, stroke 0.2s;
+}
+.mdxeditor-toolbar button:hover svg,
+.mdxeditor-toolbar button:focus svg {
+  color: #10b981 !important; /* emerald-500 */
+  stroke: #10b981 !important;
+}
+
+/* Disabled toolbar buttons */
+.mdxeditor-toolbar button:disabled svg {
+  color: #334155 !important; /* slate-700 */
+  stroke: #334155 !important;
+}
+
+/* Ensure the editor background is dark and glassy */
+.mdxeditor-root {
+  background: rgba(30,41,59,0.7) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 4px 32px 0 rgba(16,185,129,0.10);
+  border: 1px solid rgba(52,211,153,0.15) !important;
+  backdrop-filter: blur(16px) !important;
+  padding: 0 !important;
+} 
+
+/* --- Custom Dropdown Styling for MDXEditor (Radix/auto-generated classes) --- */
+button._selectTrigger_sects_308[data-toolbar-item="true"] {
+  background: #1e293b !important; /* slate-800 */
+  color: #f3f4f6 !important;      /* gray-100 */
+  border: 1px solid #334155 !important; /* slate-700 */
+  border-radius: 0.5rem !important;
+  min-width: 120px;
+  font-weight: 500;
+  box-shadow: 0 2px 8px 0 rgba(16,185,129,0.08);
+  transition: background 0.2s, color 0.2s, border 0.2s;
+}
+
+._selectDropdownArrow_sects_374 svg {
+  color: #34d399 !important; /* emerald-400 */
+  fill: #34d399 !important;
+}
+
+button._selectTrigger_sects_308[data-toolbar-item="true"]:hover,
+button._selectTrigger_sects_308[data-toolbar-item="true"]:focus {
+  background: #334155 !important; /* slate-700 */
+  color: #10b981 !important;      /* emerald-500 */
+  border-color: #10b981 !important;
+}
+
+[role="listbox"] {
+  background: #1e293b !important;
+  color: #f3f4f6 !important;
+  border: 1px solid #334155 !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 0 0 0 rgba(16,185,129,0.10) !important; /* subtle emerald shadow */
+  padding: 0.25rem 0;
+  z-index: 9999;
+}
+
+[role="option"] {
+  background: transparent !important;
+  color: #f3f4f6 !important;
+  padding: 0.5rem 1.25rem;
+  cursor: pointer;
+  font-weight: 500;
+  border-radius: 0.375rem;
+  transition: background 0.2s, color 0.2s;
+}
+
+[role="option"][data-highlighted="true"],
+[role="option"]:hover {
+  background: #10b981 !important; /* emerald-500 */
+  color: #1e293b !important;      /* slate-800 */
+}
+
+/* --- Force default text color in contentEditable area to white --- */
+._contentEditable_sects_380,
+._contentEditable_sects_380 * {
+  color: #f3f4f6 !important; /* Tailwind gray-100 */
+  background: transparent !important;
+  caret-color: #34d399 !important; /* emerald-400 */
+} 
